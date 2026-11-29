@@ -136,6 +136,18 @@
       .timetable-wrap { overflow: visible; }
       #timetable { min-width: 0; zoom: .7; }
     }
+
+    /* Thông báo nổi ở góc trên bên phải */
+    .toast { position: fixed; top: 16px; right: 16px; z-index: 10; display: flex; gap: 12px; align-items: flex-start; width: min(360px, calc(100% - 32px)); padding: 14px; border: 1px solid #e1e4e9; border-left: 6px solid #15803d; border-radius: 12px; background: white; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
+    .toast.warning { border-left-color: #d97706; }
+    .toast.error { border-left-color: #c62828; }
+    .toast-icon { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #15803d; color: white; font-weight: bold; line-height: 28px; text-align: center; }
+    .toast.warning .toast-icon { background: #d97706; }
+    .toast.error .toast-icon { background: #c62828; }
+    .toast-text { flex: 1; min-width: 0; font-size: 13px; line-height: 1.45; }
+    .toast-text strong { display: block; font-size: 14px; }
+    .toast button { border: 0; background: none; color: #6b7280; font-size: 20px; line-height: 1; }
+    @media print { .toast { display: none !important; } }
   </style>
 </head>
 <body>
@@ -146,6 +158,12 @@
       <path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 3 9 3 12 0v-5"/><path d="M22 9v6"/>
     </symbol>
   </svg>
+
+  <div class="toast" id="toast" role="alert" hidden>
+    <span class="toast-icon" id="toastIcon" aria-hidden="true"></span>
+    <div class="toast-text"><strong id="toastTitle"></strong><span id="toastDetail"></span></div>
+    <button type="button" id="toastClose" aria-label="Đóng thông báo">×</button>
+  </div>
 
   <div class="page" id="loginPage" hidden>
     <form class="card" id="loginForm">
@@ -319,6 +337,7 @@
       $('password').value = '';
       setFilter('all');
       showView('courses');
+      hideToast();
       $('timetable').replaceChildren();
       $('legend').replaceChildren();
     }
@@ -564,15 +583,58 @@
       }
     }
 
+    let toastTimer = null;
+
+    function hideToast() {
+      clearTimeout(toastTimer);
+      $('toast').hidden = true;
+    }
+
+    // type: success, warning (vượt tín chỉ) hoặc error (trùng lịch và lỗi khác)
+    function showToast(type, title, detail) {
+      hideToast();
+      $('toast').className = 'toast ' + type;
+      $('toastIcon').textContent = type === 'success' ? '✓' : type === 'warning' ? '!' : '×';
+      $('toastTitle').textContent = title;
+      $('toastDetail').textContent = detail;
+      $('toast').hidden = false;
+      toastTimer = setTimeout(hideToast, 6000);
+    }
+
+    // Chọn tiêu đề và nội dung thông báo theo kết quả đăng ký hoặc hủy môn
+    function notify(courseId, action, success, message) {
+      const course = state.courses.find(item => item.id === courseId);
+      const name = `${course.id} – ${course.name}`;
+      const total = `${state.credits}/${state.student.max_credits} tín chỉ`;
+      const clash = message.match(/trùng với môn (\w+)/);
+
+      if (success) {
+        showToast('success', action === 'drop' ? 'Hủy đăng ký thành công' : 'Đăng ký thành công',
+          `${name}. Bạn đang có ${total}.`);
+      } else if (message.includes('Vượt giới hạn tín chỉ')) {
+        showToast('warning', 'Vượt quá số tín chỉ',
+          `Không thể đăng ký ${name} (${course.credits} tín chỉ). Bạn đang có ${total}.`);
+      } else if (clash) {
+        const other = state.courses.find(item => item.id === clash[1]);
+        showToast('error', 'Trùng lịch học',
+          `${name} (${course.schedule}) trùng lịch với ${other.id} – ${other.name}.`);
+      } else {
+        showToast('error', 'Không thực hiện được', message);
+      }
+    }
     async function changeCourse(course, action) {
+      let success = true;
+      let message;
       try {
-        const data = await api('/api/change', { course, action });
-        showMessage('✓ ' + data.message, true);
+        message = (await api('/api/change', { course, action })).message;
+        showMessage('✓ ' + message, true);
       } catch (error) {
-        showMessage(error.message);
+        success = false;
+        message = error.message;
+        showMessage(message);
       }
       // Tải lại cả khi lỗi, vì sĩ số có thể đã thay đổi
-      if (token) await loadCourses();
+      if (token && await loadCourses()) notify(course, action, success, message);
     }
 
     $('loginForm').onsubmit = async event => {
@@ -612,6 +674,8 @@
       setFilter(event.target.dataset.filter);
       renderCourses();
     };
+
+    $('toastClose').onclick = hideToast;
 
     $('views').onclick = event => {
       if (event.target.dataset.view) showView(event.target.dataset.view);

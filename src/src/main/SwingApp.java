@@ -468,12 +468,50 @@ public class SwingApp extends JFrame {
             // Tải lại cả khi lỗi, vì sĩ số có thể đã thay đổi
             if (loadCourses()) {
                 showMessage(response.body, success);
+                notifyResult(courseId, action, success, response.body);
             }
         } catch (IOException e) {
             showMessage("Không kết nối được máy chủ.", false);
         }
     }
 
+    // Hộp thoại thông báo: đăng ký thành công, vượt tín chỉ, trùng lịch hoặc lỗi khác
+    private void notifyResult(String courseId, String action, boolean success, String message) {
+        Course course = findCourse(courseId);
+        String name = course.id + " – " + course.name;
+        String total = state.credits + "/" + state.student.maxCredits() + " tín chỉ";
+
+        String title;
+        String detail;
+        int type;
+        if (success) {
+            title = action.equals("drop") ? "Hủy đăng ký thành công" : "Đăng ký thành công";
+            detail = name + "\nBạn đang có " + total + ".";
+            type = JOptionPane.INFORMATION_MESSAGE;
+        } else if (message.contains("Vượt giới hạn tín chỉ")) {
+            title = "Vượt quá số tín chỉ";
+            detail = "Không thể đăng ký " + name + " (" + course.credits + " tín chỉ).\nBạn đang có " + total + ".";
+            type = JOptionPane.WARNING_MESSAGE;
+        } else if (message.contains("trùng với môn")) {
+            title = "Trùng lịch học";
+            // Máy chủ trả về "Lịch học trùng với môn IT101."
+            Course other = findCourse(message.substring(message.lastIndexOf(' ') + 1).replace(".", ""));
+            detail = name + " (" + course.schedule + ")\ntrùng lịch với " + other.id + " – " + other.name + ".";
+            type = JOptionPane.ERROR_MESSAGE;
+        } else {
+            title = "Không thực hiện được";
+            detail = message;
+            type = JOptionPane.ERROR_MESSAGE;
+        }
+        JOptionPane.showMessageDialog(this, detail, title, type);
+    }
+
+    private Course findCourse(String id) {
+        for (Course course : state.courses) {
+            if (course.id.equals(id)) return course;
+        }
+        throw new IllegalStateException("Không tìm thấy môn " + id);
+    }
     private void logout() {
         try {
             request("/api/logout", "", token);
