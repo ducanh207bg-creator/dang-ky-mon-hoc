@@ -86,14 +86,18 @@ public class SwingApp extends JFrame {
         top.add(createSummary(), BorderLayout.CENTER);
 
         JPanel body = new JPanel(new BorderLayout(14, 0));
-        body.setBorder(BorderFactory.createEmptyBorder(8, 12, 10, 12));
         body.add(createCourseList(), BorderLayout.CENTER);
         body.add(createMyCourses(), BorderLayout.EAST);
+
+        JPanel coursesTab = new JPanel(new BorderLayout(0, 6));
+        coursesTab.setBorder(BorderFactory.createEmptyBorder(8, 12, 10, 12));
+        coursesTab.add(lblMessage, BorderLayout.NORTH);
+        coursesTab.add(body, BorderLayout.CENTER);
 
         JPanel content = new JPanel(new BorderLayout());
         content.add(top, BorderLayout.NORTH);
         JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Đăng ký môn học", body);
+        tabs.addTab("Đăng ký môn học", coursesTab);
         tabs.addTab("Thời khóa biểu", timetable);
         content.add(tabs, BorderLayout.CENTER);
         setContentPane(content);
@@ -155,7 +159,7 @@ public class SwingApp extends JFrame {
         JPanel summary = new JPanel();
         summary.setLayout(new BoxLayout(summary, BoxLayout.Y_AXIS));
         summary.setBorder(BorderFactory.createEmptyBorder(12, 16, 0, 16));
-        for (JComponent row : new JComponent[] {greeting, stats, progressTitle, progress, lblMessage}) {
+        for (JComponent row : new JComponent[] {greeting, stats, progressTitle, progress}) {
             row.setAlignmentX(LEFT_ALIGNMENT);
             row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
             summary.add(row);

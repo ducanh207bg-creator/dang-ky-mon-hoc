@@ -23,7 +23,7 @@ class TimetablePanel extends JPanel {
         JButton btnPrint = new JButton("In thời khóa biểu");
         btnPrint.addActionListener(e -> print());
         JPanel top = new JPanel(new BorderLayout(12, 0));
-        top.add(label("Môn trùng lịch bị chặn ngay khi đăng ký.", Font.PLAIN, 12, new Color(0x6B7280)),
+        top.add(label("Lịch học các môn đã đăng ký trong học kỳ.", Font.PLAIN, 12, new Color(0x6B7280)),
                 BorderLayout.CENTER);
         top.add(btnPrint, BorderLayout.EAST);
 
