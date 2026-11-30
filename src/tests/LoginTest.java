@@ -67,6 +67,33 @@ public class LoginTest {
         check("other student is unchanged",
                 send("GET", "/api/state", null, two).body().contains("\"credits\":0"));
 
+        // Kiểm tra các quy tắc đăng ký môn học
+        var fullCourse = send("POST", "/api/change",
+                "{\"course\":\"EN101\",\"action\":\"register\"}", two);
+        check("cannot register full course",
+                fullCourse.statusCode() == 400 && fullCourse.body().contains("đủ số lượng"));
+
+        check("can register IT101", send("POST", "/api/change",
+                "{\"course\":\"IT101\",\"action\":\"register\"}", two).statusCode() == 200);
+        var clash = send("POST", "/api/change",
+                "{\"course\":\"IT102\",\"action\":\"register\"}", two);
+        check("cannot register conflicting schedule",
+                clash.statusCode() == 400 && clash.body().contains("trùng với môn IT101"));
+
+        var dropUnregistered = send("POST", "/api/change",
+                "{\"course\":\"IT102\",\"action\":\"drop\"}", two);
+        check("cannot drop unregistered course",
+                dropUnregistered.statusCode() == 400 && dropUnregistered.body().contains("chưa đăng ký"));
+
+        for (String id : new String[] {"MA101", "IT103", "IT104", "IT105", "MA102"}) {
+            check("can register " + id + " within credit limit", send("POST", "/api/change",
+                    "{\"course\":\"" + id + "\",\"action\":\"register\"}", two).statusCode() == 200);
+        }
+        var overLimit = send("POST", "/api/change",
+                "{\"course\":\"PH101\",\"action\":\"register\"}", two);
+        check("cannot exceed 18-credit limit",
+                overLimit.statusCode() == 400 && overLimit.body().contains("Vượt giới hạn tín chỉ"));
+
         check("logout succeeds", send("POST", "/api/logout", "", one).statusCode() == 200);
         check("token stops working after logout", send("GET", "/api/state", null, one).statusCode() == 401);
         check("other session stays logged in", send("GET", "/api/state", null, two).statusCode() == 200);
