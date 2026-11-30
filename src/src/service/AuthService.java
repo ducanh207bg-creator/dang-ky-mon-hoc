@@ -44,7 +44,8 @@ public class AuthService {
     }
 
     public String name(String token) {
-        return sessions.get(token).name;
+        Session session = token == null ? null : sessions.get(token);
+        return session == null ? null : session.name;
     }
 
     public void logout(String token) {
