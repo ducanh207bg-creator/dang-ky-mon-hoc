@@ -30,9 +30,9 @@ SQLite có ba bảng: `students`, `courses`, `registrations`. Bảng đăng ký 
 
 Hai giao diện gọi cùng máy chủ Java. Khi đăng ký hoặc hủy, JDBC mở giao dịch SQLite trước bước kiểm tra và hoàn tất giao dịch sau khi cập nhật. `data/setup.sql` được đọc từ file khi khởi động.
 
-| Phần việc | Người phụ trách |
-|---|---|
-| Lớp dữ liệu, quy tắc đăng ký | Điền tên |
-| SQLite, JDBC, máy chủ Java | Điền tên |
-| Giao diện Swing và web | Điền tên |
-| Kiểm thử, sơ đồ lớp và demo | Điền tên |
+| Phần việc |
+|---|
+| Lớp dữ liệu, quy tắc đăng ký |
+| SQLite, JDBC, máy chủ Java |
+| Giao diện Swing và web |
+| Kiểm thử, sơ đồ lớp và demo |
